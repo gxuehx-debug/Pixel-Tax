@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: pixel-taxi
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server/index.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TELEGRAM_TARGET
+        value: "@pixel_psychologist"

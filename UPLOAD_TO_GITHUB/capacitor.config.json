@@ -1,0 +1,6 @@
+{
+  "appId": "com.pixeltaxi.app",
+  "appName": "Pixel Taxi",
+  "webDir": "public/client",
+  "bundledWebRuntime": false
+}

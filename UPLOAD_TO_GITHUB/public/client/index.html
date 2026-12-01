@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090D" />
+  <title>Pixel Taxi</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-512.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Client Registration Overlay -->
+  <div id="auth-overlay" style="display:none; position:fixed; inset:0; z-index:100; background:#07070a; align-items:center; justify-content:center; padding:20px;">
+    <div style="width:100%; max-width:400px; background:#13131b; border:1px solid rgba(255,255,255,0.08); border-radius:24px; padding:24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+        <div class="brand">
+          <div class="brand-logo">PX</div>
+          <div class="brand-title">Pixel Taxi</div>
+        </div>
+        <div class="lang-switch" id="auth-lang-switch">
+          <button class="lang-btn" data-lang="uz">UZ</button>
+          <button class="lang-btn" data-lang="ru">RU</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </div>
+      <h2 id="auth-title" style="font-size:20px; margin-bottom:6px;"></h2>
+      <p id="auth-sub" style="font-size:13px; color:#9a9aa8; margin-bottom:18px;"></p>
+      <div id="auth-err" class="error-banner" style="display:none;"></div>
+      <div class="field-group">
+        <label class="field-label" id="auth-name-lbl"></label>
+        <input class="text-input" id="auth-name" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" id="auth-phone-lbl"></label>
+        <input class="text-input" id="auth-phone" type="tel" placeholder="+998 90 123 45 67" />
+      </div>
+      <button class="btn-primary" id="btn-auth-submit"></button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-logo">PX</div>
+        <div>
+          <div class="brand-title" id="app-title">Pixel Taxi</div>
+        </div>
+      </div>
+      <div class="lang-switch" id="lang-switch">
+        <button class="lang-btn" data-lang="uz">UZ</button>
+        <button class="lang-btn" data-lang="ru">RU</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </header>
+
+    <!-- Main Screens -->
+    <main class="main-content">
+      <!-- 1. TAXI SCREEN -->
+      <section class="tab-screen active" id="screen-taxi">
+        <div id="taxi-map"></div>
+        <div class="map-hint-pill" id="map-hint-pill"></div>
+        <div class="map-floating-controls">
+          <button class="map-fab" id="btn-locate" title="My location">🎯</button>
+          <button class="map-fab" id="btn-map-theme" title="Map theme">☀️</button>
+        </div>
+
+        <div class="bottom-sheet" id="taxi-sheet">
+          <div class="sheet-handle"></div>
+          <div id="taxi-booking-view">
+            <div class="route-inputs">
+              <div class="route-row">
+                <span class="dot pickup"></span>
+                <input class="route-input" id="pickup-input" readonly />
+                <button class="pick-btn active" id="btn-pick-pickup"></button>
+              </div>
+              <div class="route-row">
+                <span class="dot dropoff"></span>
+                <input class="route-input" id="dropoff-input" />
+                <button class="pick-btn" id="btn-pick-dropoff"></button>
+              </div>
+            </div>
+
+            <div id="route-summary" style="display:none; font-size:12px; color:#9a9aa8; margin-bottom:10px; justify-content:space-between;">
+              <span id="route-dist-label"></span>
+              <span id="route-dur-label"></span>
+            </div>
+
+            <div class="tariffs-row" id="tariffs-row"></div>
+            <button class="btn-primary" id="btn-order-taxi"></button>
+          </div>
+
+          <div id="taxi-active-view" style="display:none;"></div>
+        </div>
+      </section>
+
+      <!-- 2. FOOD SCREEN (Yandex Eats style) -->
+      <section class="tab-screen" id="screen-food">
+        <div class="screen-pad" id="food-container"></div>
+      </section>
+
+      <!-- 3. PSYCHOLOGIST SCREEN -->
+      <section class="tab-screen" id="screen-psy">
+        <div class="screen-pad" id="psy-container"></div>
+      </section>
+
+      <!-- 4. ORDERS HISTORY SCREEN -->
+      <section class="tab-screen" id="screen-orders">
+        <div class="screen-pad" id="orders-container"></div>
+      </section>
+    </main>
+
+    <!-- Bottom App Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="taxi">
+        <span class="nav-icon">🚕</span>
+        <span id="nav-label-taxi">Taksi</span>
+      </button>
+      <button class="nav-item" data-tab="food">
+        <span class="nav-icon">🍔</span>
+        <span id="nav-label-food">Taomlar</span>
+      </button>
+      <button class="nav-item" data-tab="psy">
+        <span class="nav-icon">🧠</span>
+        <span id="nav-label-psy">Psixolog</span>
+      </button>
+      <button class="nav-item" data-tab="orders">
+        <span class="nav-icon">🧾</span>
+        <span id="nav-label-orders">Buyurtmalar</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="https://api-maps.yandex.ru/2.1/?apikey=8b48300c-b9f0-4e5a-9d51-410a9c9463d2&lang=ru_RU"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
