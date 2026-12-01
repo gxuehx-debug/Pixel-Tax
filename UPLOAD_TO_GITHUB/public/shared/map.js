@@ -182,8 +182,29 @@ export async function reverseGeocode(lat, lng) {
     const res = await ymaps.geocode([lat, lng], { results: 1 });
     const first = res.geoObjects.get(0);
     if (first) {
-      const name = first.getAddressLine ? first.getAddressLine() : first.properties.get('name');
+      const name =
+        (first.getAddressLine && first.getAddressLine()) ||
+        first.properties.get('text') ||
+        first.properties.get('name') ||
+        first.properties.get('description');
       if (name) return name;
+    }
+  } catch (e) {}
+
+  // Fallback to free Nominatim so real street/place name is always shown instead of raw coordinates
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`;
+    const res = await fetch(url, { headers: { 'Accept-Language': 'uz,ru,en' } });
+    const data = await res.json();
+    if (data && data.address) {
+      const road = data.address.road || data.address.pedestrian || data.address.neighbourhood || data.address.suburb || '';
+      const house = data.address.house_number || '';
+      const city = data.address.city || data.address.town || data.address.county || '';
+      const label = [road, house].filter(Boolean).join(', ') || city || data.display_name?.split(',').slice(0, 2).join(', ');
+      if (label) return label;
+    }
+    if (data && data.display_name) {
+      return data.display_name.split(',').slice(0, 2).join(', ');
     }
   } catch (e) {}
 
@@ -197,9 +218,25 @@ export async function searchAddress(query) {
     const list = [];
     res.geoObjects.each((obj) => {
       const c = obj.geometry.getCoordinates();
-      list.push({ lat: c[0], lon: c[1], name: obj.getAddressLine ? obj.getAddressLine() : query });
+      const label =
+        (obj.getAddressLine && obj.getAddressLine()) ||
+        obj.properties.get('text') ||
+        obj.properties.get('name') ||
+        query;
+      list.push({ lat: c[0], lon: c[1], name: label });
     });
-    return list;
+    if (list.length > 0) return list;
+  } catch (e) {}
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query)}&limit=5`;
+    const res = await fetch(url, { headers: { 'Accept-Language': 'uz,ru,en' } });
+    const data = await res.json();
+    return (data || []).map((item) => ({
+      lat: parseFloat(item.lat),
+      lon: parseFloat(item.lon),
+      name: item.display_name.split(',').slice(0, 3).join(', ')
+    }));
   } catch (e) {
     return [];
   }

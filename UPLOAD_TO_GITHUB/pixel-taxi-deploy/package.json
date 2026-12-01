@@ -1,0 +1,14 @@
+{
+  "name": "pixel-taxi",
+  "version": "1.0.0",
+  "description": "Pixel Taxi - Super App (Taxi, Food Delivery, Psychologist) + Driver App + External Cafe Partner Panel",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0",
+    "cors": "^2.8.5"
+  }
+}

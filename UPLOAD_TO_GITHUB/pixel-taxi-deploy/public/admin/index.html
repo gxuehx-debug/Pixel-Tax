@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel Partner & Admin</title>
+  <style>
+    :root {
+      --bg: #08080c;
+      --card: #13131b;
+      --elev: #1d1d28;
+      --border: rgba(255,255,255,0.08);
+      --accent: #fce000;
+      --text: #fff;
+      --muted: #9a9aa8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+      padding: 20px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: var(--accent); color: #000;
+      display: grid; place-items: center; font-weight: 900;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+    }
+    h2 { font-size: 17px; margin-bottom: 14px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    input, select {
+      width: 100%;
+      background: var(--elev);
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 11px 12px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    button {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+      font-size: 14px;
+    }
+    .btn-del {
+      background: rgba(239,68,68,0.16);
+      color: #f87171;
+      width: auto;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .item-row {
+      background: var(--elev);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .links { display: flex; gap: 10px; }
+    .links a {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--elev);
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Admin Password Lock Overlay -->
+  <div id="admin-lock-overlay" style="display:flex; position:fixed; inset:0; z-index:100; background:#08080c; align-items:center; justify-content:center; padding:20px;">
+    <div class="card" style="width:100%; max-width:380px; padding:24px;">
+      <div class="brand" style="margin-bottom:16px;">
+        <div class="logo">PX</div>
+        <h2 style="margin:0;">Admin Panelga kirish</h2>
+      </div>
+      <p id="lock-desc" style="font-size:13px; color:var(--muted); margin-bottom:14px;"></p>
+      <div id="lock-err" style="display:none; background:rgba(239,68,68,0.16); color:#fca5a5; padding:10px; border-radius:10px; font-size:12px; margin-bottom:12px;"></div>
+      <label id="lock-label">Parol</label>
+      <input id="lock-input" type="password" placeholder="••••••••" />
+      <button id="btn-lock-submit">Kirish</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="logo">PX</div>
+      <div>
+        <h1 style="font-size:20px;">Pixel Partner & Admin Panel</h1>
+        <div style="font-size:12px; color:var(--muted);">Kafelar, Menyu va Psixolog Telegram sozlamalarini tashqaridan boshqarish</div>
+      </div>
+    </div>
+    <div class="links">
+      <a href="/" target="_blank">📱 Client App</a>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- 1. Add Cafe -->
+    <div class="card">
+      <h2>🍽️ Yangi kafe qo‘shish</h2>
+      <label>Kafe nomi *</label>
+      <input id="cafe-name" placeholder="Masalan: Rayhon Milliy Taomlar" />
+      <label>Yo‘nalish (Oshxona turi)</label>
+      <input id="cafe-cuisine" placeholder="Milliy taomlar • Shashlik" />
+      <label>Yetkazib berish vaqti (daq)</label>
+      <input id="cafe-time" value="25-35" />
+      <label>Manzil</label>
+      <input id="cafe-addr" placeholder="Chilonzor, 9-kvartal" />
+      <label>Emoji / Ikonka</label>
+      <input id="cafe-emoji" value="🍽️" />
+      <button id="btn-add-cafe">+ Kafeni qo‘shish</button>
+    </div>
+
+    <!-- 2. Add Dish to Cafe -->
+    <div class="card">
+      <h2>🍲 Kafega taom qo‘shish</h2>
+      <label>Kafeni tanlang *</label>
+      <select id="menu-cafe-select"></select>
+      <label>Taom nomi *</label>
+      <input id="dish-name" placeholder="Masalan: Toshkent Oshi" />
+      <label>Tavsif</label>
+      <input id="dish-desc" placeholder="Zirvak, qazi, tuxum bilan" />
+      <label>Narxi (so‘m) *</label>
+      <input id="dish-price" type="number" placeholder="45000" />
+      <label>Emoji</label>
+      <input id="dish-emoji" value="🍲" />
+      <button id="btn-add-dish">+ Taomni qo‘shish</button>
+    </div>
+
+    <!-- 3. Psychologist Telegram Settings -->
+    <div class="card">
+      <h2>🧠 Psixolog Telegram sozlamalari</h2>
+      <label>Psixolog Telegram username (@username yoki Chat ID)</label>
+      <input id="tg-target" placeholder="@your_psychologist_username" />
+      <label>Telegram Bot Token (ixtiyoriy — avtomatik yuborish uchun)</label>
+      <input id="tg-token" type="password" placeholder="123456:ABC-DEF..." />
+      <button id="btn-save-tg">Saqlash</button>
+      <div id="tg-status" style="font-size:12px; color:#22c55e; margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Cafes & Menus List -->
+  <div class="card" style="margin-top:18px;">
+    <h2>📋 Mavjud kafelar va menyu</h2>
+    <div id="admin-cafes-list"></div>
+  </div>
+
+  <!-- Psychologist Requests -->
+  <div class="card" style="margin-top:18px;">
+    <h2>🧠 Psixologga kelgan arizalar</h2>
+    <div id="admin-psy-list"></div>
+  </div>
+
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

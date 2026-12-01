@@ -10,18 +10,33 @@ import {
   searchAddress
 } from '/shared/map.js';
 
-function carSvg(color = '#FCE000', isVan = false) {
+function carSvg(bodyColor = '#FCE000', accentColor = '#CA8A04', isVan = false) {
   if (isVan) {
-    return `<svg width="36" height="20" viewBox="0 0 36 20" fill="none"><rect x="2" y="4" width="28" height="11" rx="3" fill="${color}"/><path d="M26 5h5l3 5v5h-8V5z" fill="${color}"/><circle cx="9" cy="16" r="3" fill="#09090D" stroke="#fff" stroke-width="1.2"/><circle cx="27" cy="16" r="3" fill="#09090D" stroke="#fff" stroke-width="1.2"/></svg>`;
+    return `<svg width="52" height="26" viewBox="0 0 64 32" fill="none">
+      <ellipse cx="32" cy="28" rx="26" ry="3" fill="rgba(0,0,0,0.45)"/>
+      <path d="M8 14c0-3 2-6 6-7h26c4 0 8 2 11 6l5 4c2 1 3 3 3 5v3a2 2 0 01-2 2H9a2 2 0 01-2-2v-11z" fill="${bodyColor}"/>
+      <path d="M15 9h14v7H12l3-7zm17 0h9l6 7H32V9z" fill="#181822" opacity="0.85"/>
+      <rect x="54" y="18" width="4" height="3" rx="1" fill="#FEF08A"/>
+      <circle cx="17" cy="25" r="4.5" fill="#111116" stroke="#9ca3af" stroke-width="1.6"/>
+      <circle cx="47" cy="25" r="4.5" fill="#111116" stroke="#9ca3af" stroke-width="1.6"/>
+    </svg>`;
   }
-  return `<svg width="36" height="20" viewBox="0 0 36 20" fill="none"><path d="M4 11l4-6h14l5 6h5a2 2 0 012 2v3H2v-3a2 2 0 012-2z" fill="${color}"/><circle cx="9" cy="16" r="3" fill="#09090D" stroke="#fff" stroke-width="1.2"/><circle cx="27" cy="16" r="3" fill="#09090D" stroke="#fff" stroke-width="1.2"/></svg>`;
+  return `<svg width="52" height="26" viewBox="0 0 64 32" fill="none">
+    <ellipse cx="32" cy="28" rx="26" ry="3" fill="rgba(0,0,0,0.45)"/>
+    <path d="M7 18l5-8c1.5-2 4-3 7-3h18c3.5 0 6 1.5 8 4l5 5 5 1.5c2 .6 3 2 3 4v3.5a2 2 0 01-2 2H8a2 2 0 01-2-2v-3c0-1.5.4-2.8 1-4z" fill="${bodyColor}"/>
+    <path d="M15 16l4-6.5h17l5.5 6.5H15z" fill="#181822" opacity="0.88"/>
+    <path d="M7 19h49v2H7z" fill="${accentColor}" opacity="0.35"/>
+    <rect x="53" y="18" width="4.5" height="2.6" rx="1.2" fill="#FEF08A"/>
+    <circle cx="17" cy="25" r="4.5" fill="#111116" stroke="#9ca3af" stroke-width="1.6"/>
+    <circle cx="47" cy="25" r="4.5" fill="#111116" stroke="#9ca3af" stroke-width="1.6"/>
+  </svg>`;
 }
 
 const TARIFFS = [
-  { id: 'econom', key: 'tariffEconom', icon: carSvg('#FCE000'), base: 5000, perKm: 1800, eta: '3' },
-  { id: 'comfort', key: 'tariffComfort', icon: carSvg('#E4E4EC'), base: 7000, perKm: 2400, eta: '4' },
-  { id: 'business', key: 'tariffBusiness', icon: carSvg('#9A9AA8'), base: 12000, perKm: 3500, eta: '6' },
-  { id: 'xl', key: 'tariffXL', icon: carSvg('#FCE000', true), base: 10000, perKm: 3000, eta: '7' }
+  { id: 'econom', key: 'tariffEconom', icon: carSvg('#FCE000', '#CA8A04'), base: 5000, perKm: 1800, eta: '3' },
+  { id: 'comfort', key: 'tariffComfort', icon: carSvg('#F4F4F5', '#A1A1AA'), base: 7000, perKm: 2400, eta: '4' },
+  { id: 'business', key: 'tariffBusiness', icon: carSvg('#3F3F46', '#18181B'), base: 12000, perKm: 3500, eta: '6' },
+  { id: 'xl', key: 'tariffXL', icon: carSvg('#E4E4E7', '#71717A', true), base: 10000, perKm: 3000, eta: '7' }
 ];
 
 let currentUser = JSON.parse(localStorage.getItem('pixel_client_user') || 'null');
@@ -32,7 +47,7 @@ let ws = null;
 
 // Taxi state
 let taxiMap = null;
-let pickMode = 'dropoff'; // 'pickup' | 'dropoff'
+let pickMode = null; // null | 'pickup' | 'dropoff' (only picks when user taps Pick on Map button!)
 let pickupPoint = { lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1], label: 'Amir Temur maydoni' };
 let dropoffPoint = null;
 let routeInfo = { distanceKm: 0, durationMin: 0, coords: [] };
@@ -207,6 +222,7 @@ async function initTaxiMap() {
   });
 
   taxiMap.onClick(async (lat, lng) => {
+    if (!pickMode) return; // Only pick point when user explicitly pressed "Xaritadan tanlash"!
     if (activeTaxiOrder && activeTaxiOrder.status !== 'completed' && activeTaxiOrder.status !== 'cancelled') return;
     const addr = await reverseGeocode(lat, lng);
 
@@ -214,7 +230,7 @@ async function initTaxiMap() {
       pickupPoint = { lat, lng, label: addr };
       document.getElementById('pickup-input').value = addr;
       pickupMarker.setLatLng(lat, lng);
-    } else {
+    } else if (pickMode === 'dropoff') {
       dropoffPoint = { lat, lng, label: addr };
       document.getElementById('dropoff-input').value = addr;
       if (!dropoffMarker) {
@@ -223,6 +239,9 @@ async function initTaxiMap() {
         dropoffMarker.setLatLng(lat, lng);
       }
     }
+
+    pickMode = null;
+    renderTaxiTexts();
 
     if (pickupPoint && dropoffPoint) {
       await updateRoute();
@@ -274,8 +293,15 @@ function renderTaxiTexts() {
   btnPickPickup.classList.toggle('active', pickMode === 'pickup');
   btnPickDropoff.classList.toggle('active', pickMode === 'dropoff');
 
-  hintPill.textContent =
-    pickMode === 'pickup' ? t('tapMapPickup', currentLang) : t('tapMapDropoff', currentLang);
+  if (pickMode === 'pickup') {
+    hintPill.style.display = 'block';
+    hintPill.textContent = t('tapMapPickup', currentLang);
+  } else if (pickMode === 'dropoff') {
+    hintPill.style.display = 'block';
+    hintPill.textContent = t('tapMapDropoff', currentLang);
+  } else {
+    hintPill.style.display = 'none';
+  }
 
   const summary = document.getElementById('route-summary');
   if (dropoffPoint && routeInfo.distanceKm > 0) {
@@ -915,11 +941,11 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('btn-pick-pickup').onclick = () => {
-    pickMode = 'pickup';
+    pickMode = pickMode === 'pickup' ? null : 'pickup';
     renderTaxiTexts();
   };
   document.getElementById('btn-pick-dropoff').onclick = () => {
-    pickMode = 'dropoff';
+    pickMode = pickMode === 'dropoff' ? null : 'dropoff';
     renderTaxiTexts();
   };
 
@@ -955,22 +981,59 @@ document.addEventListener('DOMContentLoaded', () => {
     );
   };
 
-  // Allow typing destination address & searching via Nominatim
-  document.getElementById('dropoff-input').addEventListener('keydown', async (e) => {
+  // Allow typing destination address with live place-name suggestions
+  const dropoffEl = document.getElementById('dropoff-input');
+  const sugBox = document.getElementById('address-suggestions');
+  let searchDebounce = null;
+
+  async function selectDropoffPlace(lat, lng, label) {
+    dropoffPoint = { lat, lng, label };
+    dropoffEl.value = label;
+    sugBox.style.display = 'none';
+    if (!dropoffMarker) {
+      dropoffMarker = taxiMap.addPin(lat, lng, markerPinHtml('🏁', '#ffffff', '#000'), 220);
+    } else {
+      dropoffMarker.setLatLng(lat, lng);
+    }
+    await updateRoute();
+  }
+
+  dropoffEl.addEventListener('input', () => {
+    const q = dropoffEl.value.trim();
+    clearTimeout(searchDebounce);
+    if (q.length < 3) {
+      sugBox.style.display = 'none';
+      return;
+    }
+    searchDebounce = setTimeout(async () => {
+      const results = await searchAddress(q);
+      if (!results.length) {
+        sugBox.style.display = 'none';
+        return;
+      }
+      sugBox.innerHTML = results
+        .map(
+          (r, idx) =>
+            `<div data-sug="${idx}" style="padding:9px 10px; font-size:13px; border-radius:10px; cursor:pointer; border-bottom:1px solid rgba(255,255,255,0.05);">📍 ${r.name}</div>`
+        )
+        .join('');
+      sugBox.style.display = 'block';
+      sugBox.querySelectorAll('[data-sug]').forEach((el) => {
+        el.onclick = () => {
+          const item = results[Number(el.dataset.sug)];
+          selectDropoffPlace(parseFloat(item.lat), parseFloat(item.lon), item.name);
+        };
+      });
+    }, 350);
+  });
+
+  dropoffEl.addEventListener('keydown', async (e) => {
     if (e.key !== 'Enter') return;
-    const q = e.target.value.trim();
+    const q = dropoffEl.value.trim();
     if (!q) return;
     const results = await searchAddress(q);
     if (results.length > 0) {
-      const lat = parseFloat(results[0].lat);
-      const lng = parseFloat(results[0].lon);
-      dropoffPoint = { lat, lng, label: q };
-      if (!dropoffMarker) {
-        dropoffMarker = taxiMap.addPin(lat, lng, markerPinHtml('🏁', '#ffffff', '#000'), 220);
-      } else {
-        dropoffMarker.setLatLng(lat, lng);
-      }
-      await updateRoute();
+      selectDropoffPlace(parseFloat(results[0].lat), parseFloat(results[0].lon), results[0].name || q);
     }
   });
 
