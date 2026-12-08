@@ -1,6 +1,7 @@
 // Native Yandex Maps JS API v2.1 Wrapper (Dark Mode + Geocoding + Routing)
 
 export const DEFAULT_CENTER = [41.3111, 69.2797]; // Tashkent
+export const TASHKENT_BOUNDS = [[41.12, 69.05], [41.48, 69.52]];
 
 function ymapsReady() {
   return new Promise((resolve, reject) => {
@@ -22,7 +23,9 @@ export async function createDarkMap(containerId, center = DEFAULT_CENTER, zoom =
     },
     {
       suppressMapOpenBlock: true,
-      yandexMapDisablePoiInteractivity: true
+      yandexMapDisablePoiInteractivity: true,
+      restrictMapArea: TASHKENT_BOUNDS,
+      minZoom: 10
     }
   );
 
@@ -212,24 +215,34 @@ export async function reverseGeocode(lat, lng) {
 }
 
 export async function searchAddress(query) {
+  const cleanQ = query.trim();
+  const tashkentQ = /toshkent|ташкент|tashkent/i.test(cleanQ) ? cleanQ : `Toshkent, ${cleanQ}`;
+
   try {
     const ymaps = await ymapsReady();
-    const res = await ymaps.geocode(query, { results: 5 });
+    const res = await ymaps.geocode(tashkentQ, {
+      results: 5,
+      boundedBy: TASHKENT_BOUNDS,
+      strictBounds: true
+    });
     const list = [];
     res.geoObjects.each((obj) => {
       const c = obj.geometry.getCoordinates();
-      const label =
-        (obj.getAddressLine && obj.getAddressLine()) ||
-        obj.properties.get('text') ||
-        obj.properties.get('name') ||
-        query;
-      list.push({ lat: c[0], lon: c[1], name: label });
+      // Ensure coordinate is strictly inside Tashkent bounds
+      if (c[0] >= 41.12 && c[0] <= 41.48 && c[1] >= 69.05 && c[1] <= 69.52) {
+        const label =
+          (obj.getAddressLine && obj.getAddressLine()) ||
+          obj.properties.get('text') ||
+          obj.properties.get('name') ||
+          cleanQ;
+        list.push({ lat: c[0], lon: c[1], name: label });
+      }
     });
     if (list.length > 0) return list;
   } catch (e) {}
 
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query)}&limit=5`;
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(tashkentQ)}&viewbox=69.05,41.48,69.52,41.12&bounded=1&countrycodes=uz&limit=5`;
     const res = await fetch(url, { headers: { 'Accept-Language': 'uz,ru,en' } });
     const data = await res.json();
     return (data || []).map((item) => ({

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pixel Partner & Admin</title>
+  <title>Spix Partner & Admin</title>
   <style>
     :root {
       --bg: #08080c;
@@ -109,7 +109,7 @@
   <div id="admin-lock-overlay" style="display:flex; position:fixed; inset:0; z-index:100; background:#08080c; align-items:center; justify-content:center; padding:20px;">
     <div class="card" style="width:100%; max-width:380px; padding:24px;">
       <div class="brand" style="margin-bottom:16px;">
-        <div class="logo">PX</div>
+        <div class="logo">SX</div>
         <h2 style="margin:0;">Admin Panelga kirish</h2>
       </div>
       <p id="lock-desc" style="font-size:13px; color:var(--muted); margin-bottom:14px;"></p>
@@ -122,9 +122,9 @@
 
   <header>
     <div class="brand">
-      <div class="logo">PX</div>
+      <div class="logo">SX</div>
       <div>
-        <h1 style="font-size:20px;">Pixel Partner & Admin Panel</h1>
+        <h1 style="font-size:20px;">Spix Partner & Admin Panel</h1>
         <div style="font-size:12px; color:var(--muted);">Kafelar, Menyu va Psixolog Telegram sozlamalarini tashqaridan boshqarish</div>
       </div>
     </div>
@@ -166,9 +166,16 @@
       <button id="btn-add-dish">+ Taomni qo‘shish</button>
     </div>
 
-    <!-- 3. Psychologist Telegram Settings -->
+    <!-- 3. Psychologist Telegram & Online Status Settings -->
     <div class="card">
-      <h2>🧠 Psixolog Telegram sozlamalari</h2>
+      <h2>🧠 Psixolog sozlamalari</h2>
+      <div style="display:flex; justify-content:space-between; align-items:center; background:var(--elev); padding:10px 12px; border-radius:12px; margin-bottom:14px;">
+        <div>
+          <div style="font-size:13px; font-weight:700;">Psixolog holati</div>
+          <div id="psy-online-label" style="font-size:11px; color:#22c55e;">Onlayn (Ishlayapti)</div>
+        </div>
+        <button id="btn-toggle-psy-online" style="width:auto; padding:8px 14px; font-size:12px;">O‘chirish</button>
+      </div>
       <label>Psixolog Telegram username (@username yoki Chat ID)</label>
       <input id="tg-target" placeholder="@your_psychologist_username" />
       <label>Telegram Bot Token (ixtiyoriy — avtomatik yuborish uchun)</label>

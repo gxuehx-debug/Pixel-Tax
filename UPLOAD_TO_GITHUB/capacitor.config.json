@@ -1,6 +1,6 @@
 {
-  "appId": "com.pixeltaxi.app",
-  "appName": "Pixel Taxi",
+  "appId": "com.spixtaxi.app",
+  "appName": "Spix Taxi",
   "webDir": "public/client",
   "bundledWebRuntime": false
 }

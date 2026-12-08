@@ -2,6 +2,37 @@ import { t, getLang, setLang } from '/shared/i18n.js';
 import { attachPhoneMask } from '/shared/phone.js';
 import { DEFAULT_CENTER, createDarkMap, markerPinHtml, userPulseHtml, fetchRoute } from '/shared/map.js';
 
+const CAR_TARIFFS = {
+  'Chevrolet Matiz': 'econom',
+  'Chevrolet Spark': 'econom',
+  'Chevrolet Nexia': 'econom',
+  'Chevrolet Damas': 'econom',
+  'Chevrolet Cobalt': 'comfort',
+  'Chevrolet Lacetti / Gentra': 'comfort',
+  'Chevrolet Onix': 'comfort',
+  'Chevrolet Tracker': 'comfort',
+  'Chevrolet Malibu': 'business',
+  'Chevrolet Monza': 'business',
+  'Kia K5 / K8': 'business',
+  'BYD Song / Han': 'business',
+  'Chevrolet Captiva': 'xl',
+  'Chevrolet Orlando': 'xl',
+  'Kia Carnival': 'xl',
+  'Kuryer (Skuter / Velosiped)': 'courier'
+};
+
+function isOrderCompatible(order) {
+  if (!DRIVER_PROFILE || !DRIVER_PROFILE.tariff) return true;
+  const drvTariff = DRIVER_PROFILE.tariff;
+  if (drvTariff === 'courier') {
+    return order.type === 'food';
+  }
+  if (order.type === 'food') return true; // Cars can also deliver food
+  if (drvTariff === 'business') return ['business', 'comfort', 'econom'].includes(order.tariff);
+  if (drvTariff === 'comfort') return ['comfort', 'econom'].includes(order.tariff);
+  return order.tariff === drvTariff;
+}
+
 let DRIVER_PROFILE = JSON.parse(localStorage.getItem('pixel_driver_user') || 'null');
 let DRIVER_ID = DRIVER_PROFILE ? DRIVER_PROFILE.id : 'driver-guest';
 
@@ -52,7 +83,7 @@ function connectWS() {
       const msg = JSON.parse(event.data);
       if (msg.type === 'new_order' && isOnline && !activeOrder) {
         const o = msg.payload;
-        if (!o.declinedBy || !o.declinedBy.includes(DRIVER_ID)) {
+        if ((!o.declinedBy || !o.declinedBy.includes(DRIVER_ID)) && isOrderCompatible(o)) {
           incomingOrder = o;
           showOrderOnMap(o);
           renderPanel();
@@ -92,7 +123,10 @@ async function pollPendingOrders() {
     const res = await fetch('/api/orders');
     const orders = await res.json();
     const pending = orders.find(
-      (o) => o.status === 'searching' && (!o.declinedBy || !o.declinedBy.includes(DRIVER_ID))
+      (o) =>
+        o.status === 'searching' &&
+        (!o.declinedBy || !o.declinedBy.includes(DRIVER_ID)) &&
+        isOrderCompatible(o)
     );
     if (pending) {
       incomingOrder = pending;
@@ -348,6 +382,21 @@ function renderPanel() {
   `;
 }
 
+function updateTariffPreview() {
+  const carEl = document.getElementById('drv-car');
+  const prevEl = document.getElementById('drv-tariff-preview');
+  if (!carEl || !prevEl) return;
+  const tr = CAR_TARIFFS[carEl.value] || 'econom';
+  const labels = {
+    econom: t('tariffEconom', currentLang),
+    comfort: t('tariffComfort', currentLang),
+    business: t('tariffBusiness', currentLang),
+    xl: t('tariffXL', currentLang),
+    courier: '🛵 ' + t('navFood', currentLang)
+  };
+  prevEl.textContent = `${t('drvAssignedTariff', currentLang)}: ${labels[tr] || tr}`;
+}
+
 function renderDriverAuth() {
   const overlay = document.getElementById('drv-auth-overlay');
   if (DRIVER_PROFILE) {
@@ -357,28 +406,32 @@ function renderDriverAuth() {
   overlay.style.display = 'flex';
   document.getElementById('drv-auth-title').textContent = t('drvRegTitle', currentLang);
   document.getElementById('drv-auth-sub').textContent = t('drvRegSubtitle', currentLang);
-  document.getElementById('drv-name-lbl').textContent = t('regName', currentLang);
-  document.getElementById('drv-name').placeholder = t('regNamePh', currentLang);
+  document.getElementById('drv-first-lbl').textContent = t('drvRegFirstName', currentLang);
+  document.getElementById('drv-last-lbl').textContent = t('drvRegLastName', currentLang);
+  document.getElementById('drv-age-lbl').textContent = t('drvRegAge', currentLang);
   document.getElementById('drv-phone-lbl').textContent = t('regPhone', currentLang);
   document.getElementById('drv-car-lbl').textContent = t('drvRegCar', currentLang);
-  document.getElementById('drv-car').placeholder = t('drvRegCarPh', currentLang);
   document.getElementById('drv-plate-lbl').textContent = t('drvRegPlate', currentLang);
   document.getElementById('drv-plate').placeholder = t('drvRegPlatePh', currentLang);
   document.getElementById('btn-drv-auth-submit').textContent = t('regSubmit', currentLang);
   attachPhoneMask(document.getElementById('drv-phone'));
+  updateTariffPreview();
+  document.getElementById('drv-car').onchange = updateTariffPreview;
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
   renderDriverAuth();
 
   document.getElementById('btn-drv-auth-submit').onclick = async () => {
-    const name = document.getElementById('drv-name').value.trim();
+    const firstName = document.getElementById('drv-first').value.trim();
+    const lastName = document.getElementById('drv-last').value.trim();
+    const age = document.getElementById('drv-age').value.trim();
     const phone = document.getElementById('drv-phone').value.trim();
-    const car = document.getElementById('drv-car').value.trim();
-    const plate = document.getElementById('drv-plate').value.trim();
+    const car = document.getElementById('drv-car').value;
+    const plate = document.getElementById('drv-plate').value.trim().toUpperCase();
     const digits = phone.replace(/\D/g, '');
     const errEl = document.getElementById('drv-auth-err');
-    if (!name || digits.length < 12 || !car || !plate) {
+    if (!firstName || !lastName || !age || digits.length < 12 || !car || !plate) {
       errEl.textContent = t('psyRequiredError', currentLang);
       errEl.style.display = 'block';
       return;
@@ -390,7 +443,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const res = await fetch('/api/drivers/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, phone, car, plate })
+        body: JSON.stringify({ firstName, lastName, age, phone, car, plate })
       });
       if (!res.ok) throw new Error('Server error');
       DRIVER_PROFILE = await res.json();
@@ -398,6 +451,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       localStorage.setItem('pixel_driver_user', JSON.stringify(DRIVER_PROFILE));
       renderDriverAuth();
       renderPanel();
+      sendDriverPresence();
       if (driverMap) setTimeout(() => driverMap.invalidateSize(), 100);
     } catch (e) {
       errEl.textContent = 'Server bilan aloqa xatosi. Qayta urinib ko‘ring.';

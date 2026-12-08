@@ -73,6 +73,7 @@ let courierTimer = null;
 // Psychologist state
 let psyGender = '';
 let psyResult = null;
+let psychologistOnline = true;
 
 function formatPrice(num) {
   return Number(num || 0).toLocaleString('ru-RU') + ' ' + t('sum', currentLang);
@@ -104,9 +105,15 @@ function connectWS() {
         if (activeTab === 'orders') renderOrdersScreen();
       } else if (msg.type === 'online_drivers') {
         renderOnlineDriversOnMap(msg.payload || []);
+      } else if (msg.type === 'psychologist_status') {
+        psychologistOnline = Boolean(msg.payload?.online);
+        if (activeTab === 'psy') renderPsyScreen();
       } else if (msg.type === 'driver_location') {
         if (activeTaxiOrder && msg.payload.orderId === activeTaxiOrder.id) {
           updateDriverMarker(msg.payload.lat, msg.payload.lng);
+        }
+        if (activeFoodOrder && msg.payload.orderId === activeFoodOrder.id) {
+          updateFoodCourierMarker(msg.payload.lat, msg.payload.lng);
         }
       } else if (msg.type === 'cafes_updated') {
         cafes = msg.payload;
@@ -153,7 +160,13 @@ function switchTab(tab) {
   } else if (tab === 'food') {
     loadCafes().then(renderFoodScreen);
   } else if (tab === 'psy') {
-    renderPsyScreen();
+    fetch('/api/settings')
+      .then((r) => r.json())
+      .then((s) => {
+        psychologistOnline = s.psychologistOnline !== false;
+        renderPsyScreen();
+      })
+      .catch(() => renderPsyScreen());
   } else if (tab === 'orders') {
     renderOrdersScreen();
   }
@@ -406,16 +419,25 @@ function renderActiveTaxiView() {
     on_trip: t('onTrip', currentLang)
   };
 
-  const driverHtml = activeTaxiOrder.driver
+  const drv = activeTaxiOrder.driver;
+  const driverFirstName = drv ? drv.firstName || (drv.name || '').split(' ')[0] : '';
+  const driverCarModel = drv ? drv.carModel || (drv.car || '').split('•')[0].trim() : '';
+  const driverPlate = drv ? drv.plate || (drv.car || '').split('•')[1]?.trim() || '' : '';
+
+  const driverHtml = drv
     ? `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.08);">
         <div>
-          <div style="font-weight:800; font-size:15px;">${activeTaxiOrder.driver.name}</div>
-          <div style="font-size:12px; color:#9a9aa8;">${activeTaxiOrder.driver.car}</div>
+          <div style="font-weight:800; font-size:15px;">👤 ${driverFirstName}</div>
+          <div style="font-size:12px; color:#9a9aa8;">${driverCarModel}</div>
         </div>
-        <div style="background:#22222d; padding:6px 10px; border-radius:10px; font-weight:800; color:#FCE000;">
-          ⭐ ${activeTaxiOrder.driver.rating}
-        </div>
+        ${
+          driverPlate
+            ? `<div style="background:#22222d; border:1px solid rgba(255,255,255,0.16); padding:5px 10px; border-radius:8px; font-weight:800; font-size:12px; color:#fff; letter-spacing:0.6px;">
+                ${driverPlate}
+              </div>`
+            : ''
+        }
       </div>
     `
     : '';
@@ -650,8 +672,31 @@ function renderCafeMenu(container) {
   }
 }
 
+let foodCourierMarker = null;
+
+function updateFoodCourierMarker(lat, lng) {
+  if (!foodMap) return;
+  if (!foodCourierMarker) {
+    foodCourierMarker = foodMap.addPin(lat, lng, markerPinHtml('🛵', '#111116', '#FCE000'), 300);
+  } else {
+    foodCourierMarker.setLatLng(lat, lng);
+  }
+}
+
 async function renderFoodTracking() {
   const container = document.getElementById('food-container');
+  const statusMap = {
+    searching: t('searchingCourier', currentLang),
+    accepted: t('statusCourierOnWay', currentLang),
+    arrived: t('statusCourierOnWay', currentLang),
+    on_trip: t('statusCourierOnWay', currentLang),
+    completed: t('statusDelivered', currentLang)
+  };
+  const drv = activeFoodOrder.driver;
+  const drvFirst = drv ? drv.firstName || (drv.name || '').split(' ')[0] : '';
+  const drvCar = drv ? drv.carModel || '' : '';
+  const drvPlate = drv ? drv.plate || '' : '';
+
   container.innerHTML = `
     <div class="section-header">
       <div class="section-title">🛵 ${t('liveTrackingTitle', currentLang)}</div>
@@ -663,7 +708,7 @@ async function renderFoodTracking() {
     <div class="active-ride-box">
       <div class="ride-status-badge">
         <span class="pulse-dot"></span>
-        <span id="food-status-text">${t('statusPreparing', currentLang)}</span>
+        <span id="food-status-text">${statusMap[activeFoodOrder.status] || t('searchingCourier', currentLang)}</span>
       </div>
       <div style="font-size:14px; font-weight:700; margin-bottom:4px;">
         ${activeFoodOrder.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}
@@ -671,21 +716,31 @@ async function renderFoodTracking() {
       <div style="font-size:16px; font-weight:800; color:#FCE000;">
         ${t('total', currentLang)}: ${formatPrice(activeFoodOrder.price)}
       </div>
+      ${
+        drv
+          ? `<div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.08);">
+              <div>
+                <div style="font-weight:800; font-size:14px;">👤 ${drvFirst}</div>
+                <div style="font-size:12px; color:#9a9aa8;">${drvCar}</div>
+              </div>
+              ${drvPlate ? `<div style="background:#22222d; padding:4px 8px; border-radius:8px; font-weight:800; font-size:12px;">${drvPlate}</div>` : ''}
+            </div>`
+          : ''
+      }
     </div>
 
     <button class="btn-secondary" id="btn-order-more-food">${t('orderMore', currentLang)}</button>
   `;
 
   document.getElementById('btn-order-more-food').onclick = () => {
-    if (courierTimer) clearInterval(courierTimer);
     foodView = 'list';
     renderFoodScreen();
   };
 
-  // Initialize Live Yandex Eats-style Map ONLY after order is placed!
   if (foodMap) {
     foodMap.destroy();
     foodMap = null;
+    foodCourierMarker = null;
   }
   const from = activeFoodOrder.pickup;
   const to = activeFoodOrder.dropoff;
@@ -698,30 +753,27 @@ async function renderFoodTracking() {
   foodMap.addPolyline(route.coords, '#FCE000', 4);
   foodMap.fitBounds(route.coords);
 
-  const courierMarker = foodMap.addPin(route.coords[0][0], route.coords[0][1], markerPinHtml('🛵', '#111116', '#FCE000'), 300);
-
-  // Smooth simulated courier movement along the real route
-  let step = 0;
-  if (courierTimer) clearInterval(courierTimer);
-  courierTimer = setInterval(() => {
-    step++;
-    if (step === 2) {
-      const st = document.getElementById('food-status-text');
-      if (st) st.textContent = t('statusCourierOnWay', currentLang);
-    }
-    if (step < route.coords.length) {
-      courierMarker.setLatLng(route.coords[step][0], route.coords[step][1]);
-    } else {
-      const st = document.getElementById('food-status-text');
-      if (st) st.textContent = t('statusDelivered', currentLang);
-      clearInterval(courierTimer);
-    }
-  }, 1500);
+  if (drv && drv.lat && drv.lng) {
+    updateFoodCourierMarker(drv.lat, drv.lng);
+  }
 }
 
 // ==================== PSYCHOLOGIST LOGIC ====================
 function renderPsyScreen() {
   const container = document.getElementById('psy-container');
+
+  if (!psychologistOnline) {
+    container.innerHTML = `
+      <div class="section-header">
+        <div class="section-title">🧠 ${t('psyTitle', currentLang)}</div>
+      </div>
+      <div class="form-card" style="text-align:center; padding:32px 18px;">
+        <div style="font-size:44px; margin-bottom:10px;">⏸️</div>
+        <div style="font-size:16px; font-weight:800; color:#f87171;">${t('psyOfflineMsg', currentLang)}</div>
+      </div>
+    `;
+    return;
+  }
 
   if (psyResult) {
     container.innerHTML = `
@@ -954,15 +1006,36 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-map-theme').textContent = document.body.classList.contains('map-day') ? '🌙' : '☀️';
   };
 
-  // Allow collapsing/expanding the bottom sheet by tapping the handle
+  // Swipeable / draggable up & down bottom sheet
+  const taxiSheet = document.getElementById('taxi-sheet');
   const handle = document.querySelector('#taxi-sheet .sheet-handle');
-  if (handle) {
-    handle.onclick = () => {
-      const tariffsRow = document.getElementById('tariffs-row');
-      if (dropoffPoint) {
-        tariffsRow.style.display = tariffsRow.style.display === 'none' ? 'flex' : 'none';
+  if (handle && taxiSheet) {
+    let startY = 0;
+    let isCollapsed = false;
+    const setCollapsed = (val) => {
+      isCollapsed = val;
+      const bView = document.getElementById('taxi-booking-view');
+      const aView = document.getElementById('taxi-active-view');
+      const target = activeTaxiOrder ? aView : bView;
+      if (isCollapsed) {
+        target.style.maxHeight = '48px';
+        target.style.overflow = 'hidden';
+      } else {
+        target.style.maxHeight = '';
+        target.style.overflow = '';
       }
     };
+
+    handle.addEventListener('touchstart', (e) => {
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    handle.addEventListener('touchend', (e) => {
+      const endY = e.changedTouches[0].clientY;
+      if (endY - startY > 25) setCollapsed(true);
+      else if (startY - endY > 25) setCollapsed(false);
+      else setCollapsed(!isCollapsed);
+    });
+    handle.onclick = () => setCollapsed(!isCollapsed);
   }
 
   document.getElementById('btn-locate').onclick = () => {

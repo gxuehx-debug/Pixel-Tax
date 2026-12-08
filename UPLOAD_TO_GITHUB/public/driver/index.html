@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#09090D" />
-  <title>Pixel Driver</title>
+  <title>Spix Driver</title>
   <link rel="manifest" href="/driver/manifest.json" />
   <link rel="icon" type="image/png" href="/driver/icon-192.png" />
   <link rel="apple-touch-icon" href="/driver/icon-512.png" />
@@ -93,12 +93,12 @@
 </head>
 <body>
   <!-- Driver Registration Overlay -->
-  <div id="drv-auth-overlay" style="display:none; position:fixed; inset:0; z-index:100; background:#07070a; align-items:center; justify-content:center; padding:20px;">
-    <div style="width:100%; max-width:400px; background:#13131b; border:1px solid rgba(255,255,255,0.08); border-radius:24px; padding:24px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+  <div id="drv-auth-overlay" style="display:none; position:fixed; inset:0; z-index:100; background:#07070a; align-items:center; justify-content:center; padding:16px; overflow-y:auto;">
+    <div style="width:100%; max-width:420px; background:#13131b; border:1px solid rgba(255,255,255,0.08); border-radius:24px; padding:20px; margin:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
         <div class="brand">
-          <div class="brand-logo" style="background:#22c55e; color:#052e16;">DR</div>
-          <div class="brand-title">Pixel Driver</div>
+          <div class="brand-logo" style="background:#22c55e; color:#052e16;">SX</div>
+          <div class="brand-title">Spix Driver</div>
         </div>
         <div class="lang-switch">
           <button class="lang-btn" data-lang="uz">UZ</button>
@@ -106,24 +106,58 @@
           <button class="lang-btn" data-lang="en">EN</button>
         </div>
       </div>
-      <h2 id="drv-auth-title" style="font-size:20px; margin-bottom:6px;"></h2>
-      <p id="drv-auth-sub" style="font-size:13px; color:#9a9aa8; margin-bottom:16px;"></p>
+      <h2 id="drv-auth-title" style="font-size:19px; margin-bottom:4px;"></h2>
+      <p id="drv-auth-sub" style="font-size:12px; color:#9a9aa8; margin-bottom:14px;"></p>
       <div id="drv-auth-err" class="error-banner" style="display:none;"></div>
-      <div class="field-group">
-        <label class="field-label" id="drv-name-lbl"></label>
-        <input class="text-input" id="drv-name" />
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="field-group">
+          <label class="field-label" id="drv-first-lbl"></label>
+          <input class="text-input" id="drv-first" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" id="drv-last-lbl"></label>
+          <input class="text-input" id="drv-last" />
+        </div>
       </div>
-      <div class="field-group">
-        <label class="field-label" id="drv-phone-lbl"></label>
-        <input class="text-input" id="drv-phone" type="tel" placeholder="+998 90 123 45 67" />
+
+      <div style="display:grid; grid-template-columns:100px 1fr; gap:8px;">
+        <div class="field-group">
+          <label class="field-label" id="drv-age-lbl"></label>
+          <input class="text-input" id="drv-age" type="number" min="18" max="75" placeholder="25" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" id="drv-phone-lbl"></label>
+          <input class="text-input" id="drv-phone" type="tel" placeholder="+998 90 123 45 67" />
+        </div>
       </div>
+
       <div class="field-group">
         <label class="field-label" id="drv-car-lbl"></label>
-        <input class="text-input" id="drv-car" />
+        <select class="text-input" id="drv-car">
+          <option value="Chevrolet Matiz">Chevrolet Matiz</option>
+          <option value="Chevrolet Spark">Chevrolet Spark</option>
+          <option value="Chevrolet Nexia">Chevrolet Nexia</option>
+          <option value="Chevrolet Damas">Chevrolet Damas</option>
+          <option value="Chevrolet Cobalt">Chevrolet Cobalt</option>
+          <option value="Chevrolet Lacetti / Gentra">Chevrolet Lacetti / Gentra</option>
+          <option value="Chevrolet Onix">Chevrolet Onix</option>
+          <option value="Chevrolet Tracker">Chevrolet Tracker</option>
+          <option value="Chevrolet Malibu">Chevrolet Malibu</option>
+          <option value="Chevrolet Monza">Chevrolet Monza</option>
+          <option value="Kia K5 / K8">Kia K5 / K8</option>
+          <option value="BYD Song / Han">BYD Song / Han</option>
+          <option value="Chevrolet Captiva">Chevrolet Captiva</option>
+          <option value="Chevrolet Orlando">Chevrolet Orlando</option>
+          <option value="Kia Carnival">Kia Carnival</option>
+          <option value="Kuryer (Skuter / Velosiped)">Kuryer (Skuter / Velosiped)</option>
+        </select>
+        <div id="drv-tariff-preview" style="font-size:12px; font-weight:700; color:#FCE000; margin-top:6px;"></div>
       </div>
+
       <div class="field-group">
         <label class="field-label" id="drv-plate-lbl"></label>
-        <input class="text-input" id="drv-plate" />
+        <input class="text-input" id="drv-plate" style="text-transform:uppercase;" />
       </div>
       <button class="btn-primary" id="btn-drv-auth-submit"></button>
     </div>
@@ -132,9 +166,9 @@
   <div class="app-shell">
     <header class="top-bar">
       <div class="brand">
-        <div class="brand-logo" style="background:#22c55e; color:#052e16;">DR</div>
+        <div class="brand-logo" style="background:#22c55e; color:#052e16;">SX</div>
         <div>
-          <div class="brand-title" id="driver-app-title">Pixel Driver</div>
+          <div class="brand-title" id="driver-app-title">Spix Driver</div>
         </div>
       </div>
       <div class="lang-switch" id="lang-switch">

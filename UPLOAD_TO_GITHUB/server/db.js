@@ -6,8 +6,9 @@ const DATA_FILE = path.join(__dirname, 'data.json');
 const DEFAULT_DATA = {
   settings: {
     telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || '',
-    telegramTarget: process.env.TELEGRAM_TARGET || '@pixel_psychologist',
-    adminPassword: null
+    telegramTarget: process.env.TELEGRAM_TARGET || '@spix_psychologist',
+    adminPassword: null,
+    psychologistOnline: true
   },
   cafes: [],
   users: [],

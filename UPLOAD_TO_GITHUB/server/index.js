@@ -141,21 +141,46 @@ app.post('/api/users/register', (req, res) => {
   res.json(user);
 });
 
+const CAR_TARIFF_MAP = {
+  'Chevrolet Matiz': 'econom',
+  'Chevrolet Spark': 'econom',
+  'Chevrolet Nexia': 'econom',
+  'Chevrolet Damas': 'econom',
+  'Chevrolet Cobalt': 'comfort',
+  'Chevrolet Lacetti / Gentra': 'comfort',
+  'Chevrolet Onix': 'comfort',
+  'Chevrolet Tracker': 'comfort',
+  'Chevrolet Malibu': 'business',
+  'Chevrolet Monza': 'business',
+  'Kia K5 / K8': 'business',
+  'BYD Song / Han': 'business',
+  'Chevrolet Captiva': 'xl',
+  'Chevrolet Orlando': 'xl',
+  'Kia Carnival': 'xl',
+  'Kuryer (Skuter / Velosiped)': 'courier'
+};
+
 app.post('/api/drivers/register', (req, res) => {
-  const { name, phone, car, plate } = req.body;
-  if (!name || !phone || !car || !plate) {
+  const { firstName, lastName, age, phone, car, plate } = req.body;
+  const fullName = [firstName, lastName].filter(Boolean).join(' ').trim() || (req.body.name || '').trim();
+  if (!fullName || !phone || !car || !plate) {
     return res.status(400).json({ error: 'All driver fields are required' });
   }
+  const assignedTariff = CAR_TARIFF_MAP[car] || 'econom';
   const data = readData();
   let driver = data.drivers.find((d) => d.phone === phone.trim());
   if (!driver) {
     driver = {
       id: 'DRV-' + Date.now(),
-      name: name.trim(),
+      firstName: (firstName || fullName.split(' ')[0]).trim(),
+      lastName: (lastName || fullName.split(' ').slice(1).join(' ')).trim(),
+      name: fullName,
+      age: Number(age) || 22,
       phone: phone.trim(),
       car: `${car.trim()} • ${plate.trim()}`,
       carModel: car.trim(),
       plate: plate.trim(),
+      tariff: assignedTariff,
       ratings: [],
       rating: null,
       completedTrips: 0,
@@ -164,10 +189,14 @@ app.post('/api/drivers/register', (req, res) => {
     };
     data.drivers.push(driver);
   } else {
-    driver.name = name.trim();
+    driver.firstName = (firstName || fullName.split(' ')[0]).trim();
+    driver.lastName = (lastName || fullName.split(' ').slice(1).join(' ')).trim();
+    driver.name = fullName;
+    driver.age = Number(age) || driver.age || 22;
     driver.car = `${car.trim()} • ${plate.trim()}`;
     driver.carModel = car.trim();
     driver.plate = plate.trim();
+    driver.tariff = assignedTariff;
   }
   writeData(data);
   res.json(driver);
@@ -413,7 +442,7 @@ app.post('/api/psychologist', async (req, res) => {
 
   const genderLabel = gender === 'male' ? 'Erkak / Мужчина / Male' : 'Ayol / Женщина / Female';
   const telegramMessage = [
-    '🧠 <b>Pixel Taxi — Psixolog qabuliga yangi ariza!</b>',
+    '🧠 <b>Spix Taxi — Psixolog qabuliga yangi ariza!</b>',
     '',
     `👤 <b>Ism Familiya:</b> ${entry.firstName} ${entry.lastName}`,
     `⚧ <b>Jinsi:</b> ${genderLabel}`,
@@ -459,7 +488,8 @@ app.get('/api/settings', (req, res) => {
   const data = readData();
   res.json({
     telegramTarget: data.settings.telegramTarget,
-    hasBotToken: Boolean(data.settings.telegramBotToken)
+    hasBotToken: Boolean(data.settings.telegramBotToken),
+    psychologistOnline: data.settings.psychologistOnline !== false
   });
 });
 
@@ -471,15 +501,20 @@ app.post('/api/settings', (req, res) => {
   if (typeof req.body.telegramBotToken === 'string' && req.body.telegramBotToken.trim() !== '') {
     data.settings.telegramBotToken = req.body.telegramBotToken.trim();
   }
+  if (typeof req.body.psychologistOnline === 'boolean') {
+    data.settings.psychologistOnline = req.body.psychologistOnline;
+    broadcast({ type: 'psychologist_status', payload: { online: data.settings.psychologistOnline } }, 'client');
+  }
   writeData(data);
   res.json({
     ok: true,
     telegramTarget: data.settings.telegramTarget,
-    hasBotToken: Boolean(data.settings.telegramBotToken)
+    hasBotToken: Boolean(data.settings.telegramBotToken),
+    psychologistOnline: data.settings.psychologistOnline !== false
   });
 });
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`Pixel Taxi server running on http://localhost:${PORT}`);
+  console.log(`Spix Taxi server running on http://localhost:${PORT}`);
 });

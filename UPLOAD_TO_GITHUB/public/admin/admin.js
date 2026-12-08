@@ -9,6 +9,7 @@ async function loadAll() {
   const psyList = await psyRes.json();
 
   document.getElementById('tg-target').value = settings.telegramTarget || '';
+  renderPsyToggle(settings.psychologistOnline !== false);
 
   const select = document.getElementById('menu-cafe-select');
   select.innerHTML = cafes.map((c) => `<option value="${c.id}">${c.image} ${c.name}</option>`).join('');
@@ -109,6 +110,29 @@ document.getElementById('btn-add-dish').onclick = async () => {
   document.getElementById('dish-name').value = '';
   document.getElementById('dish-price').value = '';
   loadAll();
+};
+
+let currentPsyOnline = true;
+function renderPsyToggle(online) {
+  currentPsyOnline = online;
+  const lbl = document.getElementById('psy-online-label');
+  const btn = document.getElementById('btn-toggle-psy-online');
+  if (!lbl || !btn) return;
+  lbl.textContent = online ? 'Onlayn (Ishlayapti)' : 'Oflayn (Ishlamayapti)';
+  lbl.style.color = online ? '#22c55e' : '#f87171';
+  btn.textContent = online ? 'O‘chirish (Oflayn)' : 'Yoqish (Onlayn)';
+  btn.style.background = online ? 'rgba(239,68,68,0.2)' : '#22c55e';
+  btn.style.color = online ? '#fca5a5' : '#052e16';
+}
+
+document.getElementById('btn-toggle-psy-online').onclick = async () => {
+  const next = !currentPsyOnline;
+  await fetch('/api/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ psychologistOnline: next })
+  });
+  renderPsyToggle(next);
 };
 
 document.getElementById('btn-save-tg').onclick = async () => {

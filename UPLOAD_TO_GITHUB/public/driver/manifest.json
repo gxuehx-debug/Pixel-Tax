@@ -1,6 +1,6 @@
 {
-  "name": "Pixel Driver",
-  "short_name": "Pixel Driver",
+  "name": "Spix Driver",
+  "short_name": "Spix Driver",
   "start_url": "/driver/",
   "display": "standalone",
   "background_color": "#09090D",
